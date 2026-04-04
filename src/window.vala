@@ -15,6 +15,13 @@ namespace Clicker {
         private Fixed click_effects_fixed;
         private DebugWindow debug_window;
 
+        private double last_count = -1;
+        private int last_level = -1;
+        private double last_xp = -1;
+        private double last_xp_to_next_level = -1;
+        private double last_cps = -1;
+        private double last_global_multiplier = -1;
+
         public Window (Adw.Application app) {
             Object (application: app, title: "Vala Clicker", icon_name: "com.github.yamada.vala-clicker");
 
@@ -275,12 +282,12 @@ namespace Clicker {
                 row.purchased.connect (() => {
                     progression.purchase_upgrade (upgrade);
                     foreach (var r in upgrade_rows) {
-                        r.update (progression.level);
+                        r.update (progression.level, progression.count);
                     }
                 });
                 container.append (row);
                 upgrade_rows += row;
-                row.update (progression.level);
+                row.update (progression.level, progression.count);
             }
         }
 
@@ -307,6 +314,14 @@ namespace Clicker {
             progression.add_clicks (progression.click_power, true);
             animate_button ();
             spawn_floating_text (progression.click_power);
+
+            if (count_label != null) {
+                count_label.add_css_class ("pulse");
+                Timeout.add (100, () => {
+                    count_label.remove_css_class ("pulse");
+                    return false;
+                });
+            }
         }
 
         private void animate_button () {
@@ -343,26 +358,28 @@ namespace Clicker {
         }
 
         private void update_labels () {
-            if (count_label != null) {
+            if (count_label != null && progression.count != last_count) {
                 count_label.set_label (NumberFormatter.format (progression.count));
-                count_label.add_css_class ("pulse");
-                Timeout.add (100, () => {
-                    count_label.remove_css_class ("pulse");
-                    return false;
-                });
+                last_count = progression.count;
             }
-            if (level_label != null) {
-                level_label.set_label ("Level %d".printf (progression.level));
+            if (level_label != null && progression.level != last_level) {
+                level_label.set_label ("Level %d - %s".printf (progression.level, progression.get_rank_title ()));
+                last_level = progression.level;
             }
-            if (xp_bar != null) {
+            if (xp_bar != null && (progression.xp != last_xp || progression.xp_to_next_level != last_xp_to_next_level)) {
                 xp_bar.set_fraction (progression.xp / progression.xp_to_next_level);
+                last_xp = progression.xp;
+                last_xp_to_next_level = progression.xp_to_next_level;
             }
-            if (cps_label != null)
+            if (cps_label != null && (progression.clicks_per_second != last_cps || progression.global_multiplier != last_global_multiplier)) {
                 cps_label.set_label ("%s CPS (x%.2f)".printf (NumberFormatter.format (progression.clicks_per_second), progression.global_multiplier));
+                last_cps = progression.clicks_per_second;
+                last_global_multiplier = progression.global_multiplier;
+            }
             
             if (upgrade_rows != null) {
                 foreach (var row in upgrade_rows) {
-                    row.update (progression.level);
+                    row.update (progression.level, progression.count);
                 }
             }
         }
@@ -372,6 +389,10 @@ namespace Clicker {
         private Upgrade upgrade;
         private Label level_label;
         private Button buy_button;
+
+        private int last_level = -1;
+        private bool last_affordable = true;
+        private int last_player_level = -1;
 
         public signal void purchased ();
 
@@ -413,10 +434,26 @@ namespace Clicker {
             this.append (buy_button);
         }
 
-        public void update (int player_level) {
-            buy_button.set_label ("Buy (%s)".printf (NumberFormatter.format (upgrade.get_current_cost ())));
-            level_label.set_label ("Lv %d".printf (upgrade.level));
-            this.visible = upgrade.is_unlocked (player_level);
+        public void update (int player_level, double count) {
+            bool affordable = count >= upgrade.get_current_cost ();
+
+            if (upgrade.level != last_level) {
+                buy_button.set_label ("Buy (%s)".printf (NumberFormatter.format (upgrade.get_current_cost ())));
+                level_label.set_label ("Lv %d".printf (upgrade.level));
+                last_level = upgrade.level;
+                // Re-evaluate affordability if the cost changes (when upgrade is purchased)
+                affordable = count >= upgrade.get_current_cost ();
+            }
+
+            if (player_level != last_player_level) {
+                this.visible = upgrade.is_unlocked (player_level);
+                last_player_level = player_level;
+            }
+
+            if (affordable != last_affordable) {
+                buy_button.sensitive = affordable;
+                last_affordable = affordable;
+            }
         }
     }
 
