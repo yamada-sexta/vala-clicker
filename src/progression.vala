@@ -62,11 +62,14 @@ namespace Clicker {
     }
 
     public class Progression : Object {
+        private const double BASE_XP = 50.0;
+        private const double XP_CURVE_EXPONENT = 1.3;
+
         public double count { get; private set; default = 0.0; }
         public double total_clicks_ever { get; private set; default = 0.0; }
         public int level { get; private set; default = 1; }
         public double xp { get; private set; default = 0.0; }
-        public double xp_to_next_level { get; private set; default = 50.0; } // Lowered starting XP for a faster early game
+        public double xp_to_next_level { get; private set; default = BASE_XP; } // Lowered starting XP for a faster early game
 
         public double clicks_per_second { get; private set; default = 0.0; }
         public double click_power { get; private set; default = 1.0; }
@@ -217,12 +220,16 @@ namespace Clicker {
             updated ();
         }
 
+        private double get_xp_for_level (int level) {
+            return BASE_XP * Math.pow (XP_CURVE_EXPONENT, level - 1);
+        }
+
         private void add_xp (double val) {
             xp += val;
             while (xp >= xp_to_next_level) {
                 xp -= xp_to_next_level;
                 level++;
-                xp_to_next_level *= 1.3; // Steeper curve, but offset by the lower base of 50
+                xp_to_next_level = get_xp_for_level (level);
                 
                 recalculate_stats ();
                 leveled_up (level - 1, level);
@@ -274,14 +281,14 @@ namespace Clicker {
             } else if (parts.length >= 2 && parts[0] == "set_level") {
                 level = int.parse (parts[1]);
                 xp = 0;
-                xp_to_next_level = 50.0 * Math.pow (1.3, level - 1);
+                xp_to_next_level = get_xp_for_level (level);
                 recalculate_stats ();
             } else if (parts[0] == "reset") {
                 count = 0;
                 total_clicks_ever = 0;
                 level = 1;
                 xp = 0;
-                xp_to_next_level = 50.0;
+                xp_to_next_level = BASE_XP;
                 foreach (var up in upgrades) up.level = 0;
                 recalculate_stats ();
             }
