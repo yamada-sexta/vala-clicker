@@ -23,3 +23,20 @@ executable('vala-clicker',
   ],
   install: true,
 )
+
+test_sources = [
+  'progression.vala',
+  'test_progression.vala',
+  'utils.vala'
+]
+
+test_exe = executable('test-progression',
+  test_sources,
+  dependencies: [
+    dependency('glib-2.0'),
+    dependency('gobject-2.0'),
+    meson.get_compiler('c').find_library('m', required: false),
+  ]
+)
+
+test('progression-test', test_exe)
