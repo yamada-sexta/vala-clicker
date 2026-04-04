@@ -270,12 +270,18 @@ namespace Clicker {
         public void execute_debug_command (string cmd) {
             var parts = cmd.split (" ");
             if (parts.length >= 2 && parts[0] == "add_clicks") {
-                count += double.parse (parts[1]);
+                double val = double.parse (parts[1]);
+                if (!val.is_nan () && !val.is_infinity () && val >= 0) {
+                    count += val;
+                }
             } else if (parts.length >= 2 && parts[0] == "set_level") {
-                level = int.parse (parts[1]);
-                xp = 0;
-                xp_to_next_level = 50.0 * Math.pow (1.3, level - 1);
-                recalculate_stats ();
+                int val = int.parse (parts[1]);
+                if (val >= 1 && val <= 1000) {
+                    level = val;
+                    xp = 0;
+                    xp_to_next_level = 50.0 * Math.pow (1.3, level - 1);
+                    recalculate_stats ();
+                }
             } else if (parts[0] == "reset") {
                 count = 0;
                 total_clicks_ever = 0;
