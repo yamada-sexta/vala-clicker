@@ -281,9 +281,6 @@ namespace Clicker {
                 var row = new UpgradeRow (upgrade);
                 row.purchased.connect (() => {
                     progression.purchase_upgrade (upgrade);
-                    foreach (var r in upgrade_rows) {
-                        r.update (progression.level, progression.count);
-                    }
                 });
                 container.append (row);
                 upgrade_rows += row;
