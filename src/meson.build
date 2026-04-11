@@ -7,6 +7,11 @@ dependencies = [
   meson.get_compiler('c').find_library('m', required: false),
 ]
 
+resources = gnome.compile_resources('vala-clicker-resources',
+  '../data/vala-clicker.gresource.xml',
+  source_dir: '../data',
+)
+
 sources = files(
   'main.vala',
   'window.vala',
@@ -15,7 +20,7 @@ sources = files(
 )
 
 executable('vala-clicker',
-  sources,
+  sources + resources,
   dependencies: [
     dependency('gtk4'),
     dependency('libadwaita-1'),
